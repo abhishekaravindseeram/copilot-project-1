@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz - Forget-Proof AI Tutor</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Forget-Proof AI Tutor <span class="dot">.</span></div>
+    <div class="right">
+      <span id="user-name" class="chip">...</span>
+      <button class="logout" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1 id="topic-name">Quiz</h1>
+    <p class="sub" id="quiz-mode">First quiz on this topic</p>
+
+    <div id="loading" class="loading">Preparing your 5 questions...</div>
+
+    <!-- QUESTION VIEW -->
+    <div id="quiz-view" class="hidden">
+      <div class="progress-line">
+        <b id="progress">Question 1 of 5</b>
+        <div class="row">
+          <span id="difficulty-chip" class="badge medium">medium</span>
+          <span class="timer" id="timer">0s</span>
+        </div>
+      </div>
+      <div id="topic-bar" style="max-width:420px"></div>
+      <div class="card">
+        <div id="question-text" style="font-size:20px;font-weight:700;"></div>
+        <div id="options"></div>
+        <div id="feedback" class="feedback hidden"></div>
+        <br>
+        <button id="next-btn" class="btn primary big hidden" onclick="nextQuestion()">Next question &rarr;</button>
+      </div>
+    </div>
+
+    <!-- RESULT VIEW -->
+    <div id="result-view" class="hidden">
+      <div class="card" style="text-align:center">
+        <div class="section-label" style="margin-top:0">Your score</div>
+        <div id="score" style="font-size:40px;font-weight:900;color:var(--brand);"></div>
+        <div id="result-message" style="font-size:18px;margin:8px 0;"></div>
+        <div style="max-width:420px;margin:14px auto;">
+          <div class="section-label">Mastery after this quiz</div>
+          <div id="result-bar"></div>
+          <div id="result-pct" style="font-weight:800;font-size:22px;"></div>
+        </div>
+        <div id="next-review" class="fast-track" style="margin-top:10px;"></div>
+        <br>
+        <a class="btn primary big" href="/dashboard.html">Back to dashboard</a>
+        <a class="btn ghost big" href="/revision.html">Today's revision list</a>
+      </div>
+
+      <h2>Every question, explained</h2>
+      <div id="review-list"></div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/quiz.js"></script>
+</body>
+</html>

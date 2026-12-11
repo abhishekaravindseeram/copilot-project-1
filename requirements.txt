@@ -1,0 +1,17 @@
+# =====================================================
+# Forget-Proof AI Tutor - Python packages
+# Install ONCE with:   pip install -r requirements.txt
+#
+# NOTE: Phase 1 (database + seed) needs NOTHING installed.
+#       It uses only Python's built-in modules (sqlite3, hashlib).
+#       The packages below are needed from Phase 2 onwards.
+# =====================================================
+
+flask>=3.0          # Phase 2: web server + JSON APIs
+scikit-learn>=1.4   # Phase 3: ML model (Logistic Regression / Random Forest)
+pandas>=2.0         # Phase 3: handling the student-attempt dataset
+numpy>=1.26         # Phase 3: numbers for the ML model
+joblib>=1.3         # Phase 3: save and load the trained model file
+matplotlib>=3.8     # Phase 3: confusion matrix image for the report
+
+gunicorn>=21.2  # production server for Render/Railway/Heroku-style hosts

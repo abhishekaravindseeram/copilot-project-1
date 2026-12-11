@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Forget-Proof AI Tutor</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Forget-Proof AI Tutor <span class="dot">.</span></div>
+    <div class="right">
+      <span id="user-streak" class="chip">Streak: -</span>
+      <span id="user-name" class="chip">...</span>
+      <button class="logout" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1>My Dashboard</h1>
+    <p class="sub">Weak topics first. Revise before you forget.</p>
+
+    <div id="loading" class="loading">Loading your data...</div>
+
+    <div id="content" class="hidden">
+
+      <!-- Today's plan -->
+      <div class="card" id="today-card">
+        <div class="spread">
+          <div>
+            <div class="section-label" style="margin-top:0">Next lesson (weakest topic)</div>
+            <div id="next-lesson-name" style="font-size:22px;font-weight:800;">-</div>
+            <div id="next-lesson-bar" style="max-width:340px"></div>
+          </div>
+          <a id="next-lesson-btn" class="btn primary big" href="#">Start lesson</a>
+        </div>
+        <hr style="border:none;border-top:1px solid #e5e7eb;margin:16px 0">
+        <div class="spread">
+          <div>
+            <div class="section-label" style="margin-top:0">Revisions due today</div>
+            <div id="due-count" style="font-size:22px;font-weight:800;">-</div>
+            <div class="muted">Scheduled by the SM-2 algorithm BEFORE you forget</div>
+          </div>
+          <a id="revision-btn" class="btn green big" href="/revision.html">Open Today's Revision</a>
+        </div>
+      </div>
+
+      <!-- Topic grid -->
+      <h2>My topics (DBMS)</h2>
+      <p class="sub">Green = strong, Yellow = medium, Red = weak. Click a topic to study it.</p>
+      <div id="topic-grid" class="grid"></div>
+
+      <!-- Stats -->
+      <h2>My numbers</h2>
+      <div class="stats">
+        <div class="stat"><div class="num" id="stat-attempts">-</div><div class="lbl">answers given</div></div>
+        <div class="stat"><div class="num" id="stat-accuracy">-</div><div class="lbl">overall accuracy</div></div>
+        <div class="stat"><div class="num" id="stat-strong">-</div><div class="lbl">strong topics</div></div>
+        <div class="stat"><div class="num" id="stat-weak">-</div><div class="lbl">weak topics</div></div>
+      </div>
+
+      <!-- ML model card -->
+      <h2>Forget-prediction model (ML)</h2>
+      <div id="ml-card" class="card ml-card"></div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

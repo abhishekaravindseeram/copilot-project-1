@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Today's Revision - Forget-Proof AI Tutor</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Forget-Proof AI Tutor <span class="dot">.</span></div>
+    <div class="right">
+      <span id="user-name" class="chip">...</span>
+      <button class="logout" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1>Today's Revision</h1>
+    <p class="sub" id="date-line"></p>
+
+    <div id="loading" class="loading">Checking what is due today...</div>
+
+    <div id="due-list"></div>
+
+    <h2>Coming up next</h2>
+    <div id="upcoming-list"></div>
+
+    <br>
+    <a class="btn ghost" href="/dashboard.html">&larr; Back to dashboard</a>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/revision.js"></script>
+</body>
+</html>

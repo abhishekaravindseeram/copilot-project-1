@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teacher Panel - Forget-Proof AI Tutor</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Forget-Proof AI Tutor <span class="dot">.</span></div>
+    <div class="right">
+      <span id="user-name" class="chip">...</span>
+      <button class="logout" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1>Teacher / Admin Panel</h1>
+    <p class="sub">Add topics and questions, and see which topics the whole class finds hard.</p>
+
+    <div class="tabs">
+      <button id="tab-insights" class="tab active" onclick="showPanel('insights')">Class insights</button>
+      <button id="tab-topic" class="tab" onclick="showPanel('topic')">Add topic</button>
+      <button id="tab-question" class="tab" onclick="showPanel('question')">Add question</button>
+    </div>
+
+    <div id="msg" class="ok-box hidden"></div>
+
+    <!-- ============ CLASS INSIGHTS ============ -->
+    <div id="panel-insights">
+      <div id="ml-metrics" class="card ml-card"></div>
+
+      <h2>Weak topics of the class</h2>
+      <div id="class-topics" class="card"></div>
+
+      <h2>Students</h2>
+      <div id="class-students" class="card"></div>
+    </div>
+
+    <!-- ============ ADD TOPIC ============ -->
+    <div id="panel-topic" class="hidden">
+      <div class="card">
+        <form onsubmit="return addTopic(event)">
+          <label>Topic name</label><input id="t-name" required>
+          <label>Fast-track definition (1 line)</label><input id="t-fast" required>
+          <label>Kid-simple explanation</label><textarea id="t-kid" required></textarea>
+          <label>One real-life example</label><textarea id="t-example" required></textarea>
+          <label>Exam-style answer</label><textarea id="t-exam" required></textarea>
+          <label>Remember box (1 highlighted line)</label><input id="t-remember" required>
+          <label>3 statements to remember</label>
+          <input id="t-s1" required placeholder="Statement 1">
+          <input id="t-s2" required placeholder="Statement 2" style="margin-top:8px">
+          <input id="t-s3" required placeholder="Statement 3" style="margin-top:8px">
+          <br>
+          <button class="btn primary big" type="submit">Add topic</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ============ ADD QUESTION ============ -->
+    <div id="panel-question" class="hidden">
+      <div class="card">
+        <form onsubmit="return addQuestion(event)">
+          <label>Topic</label><select id="q-topic"></select>
+          <label>Difficulty</label>
+          <select id="q-difficulty">
+            <option value="easy">easy</option>
+            <option value="medium">medium</option>
+            <option value="hard">hard</option>
+          </select>
+          <label>Question text</label><textarea id="q-text" required></textarea>
+          <label>Option A</label><input id="q-a" required>
+          <label>Option B</label><input id="q-b" required>
+          <label>Option C</label><input id="q-c" required>
+          <label>Option D</label><input id="q-d" required>
+          <label>Correct option</label>
+          <select id="q-correct">
+            <option value="A">A</option><option value="B">B</option>
+            <option value="C">C</option><option value="D">D</option>
+          </select>
+          <label>Simple explanation (shown after answering)</label>
+          <textarea id="q-expl" required></textarea>
+          <br>
+          <button class="btn primary big" type="submit">Add question</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>
