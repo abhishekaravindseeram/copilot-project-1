@@ -46,6 +46,10 @@ def ensure_seeded():
         if count == 0:
             import seed_data
             seed_data.seed()
+        # Demo history is idempotent (skips if already present), so a
+        # fresh Neon database gets the ready-made demo dashboard too.
+        import demo_history
+        demo_history.build_demo_history()
     except Exception as e:  # never block startup on seeding
         print("Auto-seed warning:", e)
 

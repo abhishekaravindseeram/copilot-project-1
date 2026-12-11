@@ -13,10 +13,13 @@ python app.py   # http://127.0.0.1:5000
 ```
 Demo logins: `student1 / student123`, `teacher1 / teacher123`
 
-## Deploy (public link + stored data)
-See `DEPLOY.md`. Recommended: Render Blueprint from `render.yaml`
-(Starter plan + 1 GB persistent disk at `/var/data`, `DATA_DIR=/var/data`).
-On first boot the app auto-seeds the database and auto-trains the ML model.
+## Deploy (FREE public link + stored data)
+See `DEPLOY.md`. Stack: **Render Free + Neon Free Postgres** —
+create a Neon project, deploy this repo on Render as a Blueprint,
+and paste the Neon connection string as `DATABASE_URL` in the
+Render dashboard only (never in GitHub/chat). On first boot the app
+auto-seeds the Neon database and auto-trains the ML model.
+Render Free sleeps after ~15 min idle (~1 min to wake).
 
 ## Note on binary files
 `Review_Pack.pdf`, `model/model.pkl`, and `model/confusion_matrix.png`

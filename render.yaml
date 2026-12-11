@@ -2,16 +2,14 @@ services:
   - type: web
     name: intelligent-tutoring-system
     runtime: python
-    plan: starter
+    plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
     healthCheckPath: /healthz
     envVars:
-      - key: DATA_DIR
-        value: /var/data
+      # Paste the Neon connection string in the Render dashboard ONLY.
+      # Never put it in GitHub, code, or chat.
+      - key: DATABASE_URL
+        sync: false
       - key: PYTHON_VERSION
         value: "3.12.7"
-    disk:
-      name: tutor-data
-      mountPath: /var/data
-      sizeGB: 1

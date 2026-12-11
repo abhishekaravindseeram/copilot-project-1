@@ -2,41 +2,155 @@
 database.py
 -----------
 WHAT THIS FILE DOES (say this in your review):
-  1. Decides where the database file lives  ->  data/tutor.db
+  1. Chooses the database: Neon Postgres in production, SQLite locally
   2. Creates all 7 tables once (this is called the SCHEMA)
   3. Gives every other file a ready database connection (get_db)
 
-Why SQLite?  The whole database is ONE single file. No server, no setup,
-no internet. That is why the project runs offline on any laptop.
+Production (Render Free + Neon Free): set DATABASE_URL to the Neon
+connection string in the Render dashboard ONLY. Data then lives in Neon
+and survives Render restarts/sleep. Locally, with no DATABASE_URL, the
+app falls back to one SQLite file (data/tutor.db) so the demo runs
+offline on any laptop. The rest of the app writes SQLite-style SQL
+("?" placeholders); the small adapter below translates it for Postgres.
 """
 
 import hashlib
 import os
+import re
 import sqlite3
 
 # ---------------------------------------------------------------
 # 1. WHERE THE DATABASE FILE LIVES
 # ---------------------------------------------------------------
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))   # project folder
-# On a host with a persistent disk, set DATA_DIR to that disk's mount path
-# (e.g. Render: /var/data). Without it, data lives in ./data and is lost
-# whenever the host restarts/redeploys. See DEPLOY.md.
 DATA_DIR = os.environ.get("DATA_DIR") or os.path.join(BASE_DIR, "data")
 DB_PATH = os.environ.get("DATABASE_PATH") or os.path.join(DATA_DIR, "tutor.db")
+DATABASE_URL = (os.environ.get("DATABASE_URL") or "").strip()
+
+
+def using_postgres():
+    return DATABASE_URL.startswith(("postgres://", "postgresql://"))
+
+
+def _postgres_dsn():
+    """Normalise the Neon URL. Never log or commit this value."""
+    dsn = DATABASE_URL
+    if dsn.startswith("postgres://"):
+        dsn = "postgresql://" + dsn[len("postgres://"):]
+    # Neon requires TLS. Local test servers (localhost) usually have none.
+    if "sslmode=" not in dsn and "@localhost" not in dsn \
+            and "@127.0.0.1" not in dsn:
+        dsn += ("&" if "?" in dsn else "?") + "sslmode=require"
+    return dsn
+
+
+# Tables whose INSERTs need the new id back (SQLite: cursor.lastrowid).
+_ID_TABLES = {"users", "subjects", "topics", "questions", "attempts",
+              "sessions", "mastery", "revision_plan"}
+
+
+def _translate_sql(sql):
+    """SQLite-style SQL -> Postgres SQL. Returns (sql, want_returning_id)."""
+    want_id = False
+    stripped = sql.strip()
+    m = re.match(r"(?is)INSERT\s+INTO\s+(\w+)", stripped)
+    if m and m.group(1).lower() in _ID_TABLES \
+            and "returning" not in stripped.lower():
+        sql = stripped.rstrip(";") + " RETURNING id"
+        want_id = True
+    # SQLite date('now','localtime') -> ISO text date, same TEXT comparison.
+    sql = re.sub(r"date\(\s*'now'\s*,\s*'localtime'\s*\)",
+                 "to_char(CURRENT_DATE, 'YYYY-MM-DD')", sql, flags=re.I)
+    sql = sql.replace("%", "%%").replace("?", "%s")
+    return sql, want_id
+
+
+class _PgCursor:
+    """Makes a psycopg cursor look like a sqlite3 cursor to the app."""
+
+    def __init__(self, raw):
+        self._raw = raw
+        self.lastrowid = None
+        self._buffered = None
+
+    def execute(self, sql, params=()):
+        sql, want_id = _translate_sql(sql)
+        self._buffered = None
+        self._raw.execute(sql, tuple(params) if params else None)
+        if want_id:
+            row = self._raw.fetchone()
+            self.lastrowid = row["id"] if row else None
+        return self
+
+    def executemany(self, sql, seq):
+        sql, _ = _translate_sql(sql)
+        self._raw.executemany(sql, [tuple(p) for p in seq])
+        return self
+
+    def fetchone(self):
+        if self._buffered is not None:
+            row, self._buffered = self._buffered, None
+            return row
+        return self._raw.fetchone()
+
+    def fetchall(self):
+        return self._raw.fetchall()
+
+    @property
+    def rowcount(self):
+        return self._raw.rowcount
+
+    def close(self):
+        self._raw.close()
+
+
+class _PgConnection:
+    """Makes a psycopg connection look like a sqlite3 connection."""
+
+    def __init__(self, raw):
+        self._raw = raw
+
+    def execute(self, sql, params=()):
+        return self.cursor().execute(sql, params)
+
+    def executemany(self, sql, seq):
+        return self.cursor().executemany(sql, seq)
+
+    def executescript(self, script):
+        cur = self._raw.cursor()
+        cur.execute(script)          # psycopg allows multi-statement, no params
+        cur.close()
+        return self
+
+    def cursor(self):
+        return _PgCursor(self._raw.cursor())
+
+    def commit(self):
+        self._raw.commit()
+
+    def rollback(self):
+        self._raw.rollback()
+
+    def close(self):
+        self._raw.close()
 
 
 def get_db():
-    """Open the SQLite database and return a connection.
-
-    row_factory = sqlite3.Row  ->  we can read a row like a dictionary,
-    for example row["username"] instead of row[2]. Much easier to explain.
-    """
+    """Return a ready connection: Neon Postgres if DATABASE_URL is set,
+    otherwise the local SQLite file. Rows read like dicts either way,
+    for example row["username"]."""
+    if using_postgres():
+        import psycopg
+        from psycopg.rows import dict_row
+        raw = psycopg.connect(_postgres_dsn(), row_factory=dict_row,
+                              connect_timeout=15)
+        return _PgConnection(raw)
     os.makedirs(os.path.dirname(os.path.abspath(DB_PATH)), exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")    # stop wrong id links between tables
-    conn.execute("PRAGMA journal_mode = WAL")   # allow many users at the same time
-    conn.execute("PRAGMA busy_timeout = 5000")  # wait up to 5s if the file is busy
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA journal_mode = WAL")
+    conn.execute("PRAGMA busy_timeout = 5000")
     return conn
 
 
@@ -158,16 +272,31 @@ CREATE INDEX IF NOT EXISTS idx_revision_next       ON revision_plan(next_review_
 """
 
 
+# Same schema, Postgres dialect: identity ids, double-precision floats,
+# and created_at kept as ISO TEXT so app code slicing [:10] still works.
+PG_SCHEMA = (SCHEMA
+             .replace("INTEGER PRIMARY KEY AUTOINCREMENT",
+                      "INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY")
+             .replace(" REAL", " DOUBLE PRECISION")
+             .replace("TEXT DEFAULT (datetime('now'))",
+                      "TEXT DEFAULT (to_char(now() AT TIME ZONE 'utc',"
+                      " 'YYYY-MM-DD HH24:MI:SS'))"))
+
+
 def init_db():
     """Create all tables if they do not exist yet. Safe to run many times."""
     conn = get_db()
-    conn.executescript(SCHEMA)
-    # Upgrade older database files that were created before the
-    # quiz_session column existed. This must happen BEFORE the indexes.
-    try:
-        conn.execute("ALTER TABLE attempts ADD COLUMN quiz_session TEXT")
-    except sqlite3.OperationalError:
-        pass    # column already exists - that is fine
+    if using_postgres():
+        conn.executescript(PG_SCHEMA)
+        conn.execute("ALTER TABLE attempts "
+                     "ADD COLUMN IF NOT EXISTS quiz_session TEXT")
+    else:
+        conn.executescript(SCHEMA)
+        # Upgrade older database files created before quiz_session existed.
+        try:
+            conn.execute("ALTER TABLE attempts ADD COLUMN quiz_session TEXT")
+        except sqlite3.OperationalError:
+            pass    # column already exists - that is fine
     conn.executescript(EXTRA_INDEXES)
     conn.commit()
     conn.close()
@@ -176,5 +305,5 @@ def init_db():
 # Running this file directly just creates the empty tables.
 if __name__ == "__main__":
     init_db()
-    print("Empty tables created at:", DB_PATH)
+    print("Empty tables created in:", "Neon Postgres" if using_postgres() else DB_PATH)
     print("Now run:  python seed_data.py  to fill them with content.")

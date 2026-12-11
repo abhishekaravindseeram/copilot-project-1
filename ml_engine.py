@@ -46,7 +46,14 @@ from sklearn.model_selection import train_test_split
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_CSV = os.path.join(BASE_DIR, "data", "synthetic_attempts.csv")
-MODEL_DIR = os.path.join(os.environ.get("DATA_DIR") or BASE_DIR, "model") if os.environ.get("DATA_DIR") else os.path.join(BASE_DIR, "model")
+# Render Free has no persistent disk: the model retrains on each boot
+# into ephemeral /tmp. User data is safe in Neon Postgres, not here.
+if os.environ.get("DATA_DIR"):
+    MODEL_DIR = os.path.join(os.environ["DATA_DIR"], "model")
+elif os.environ.get("DATABASE_URL") or os.environ.get("RENDER"):
+    MODEL_DIR = "/tmp/tutor-model"
+else:
+    MODEL_DIR = os.path.join(BASE_DIR, "model")
 MODEL_FILE = os.path.join(MODEL_DIR, "model.pkl")
 METRICS_FILE = os.path.join(MODEL_DIR, "metrics.json")
 CONFUSION_PNG = os.path.join(MODEL_DIR, "confusion_matrix.png")
